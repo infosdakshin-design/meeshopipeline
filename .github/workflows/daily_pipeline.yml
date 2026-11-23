@@ -1,0 +1,63 @@
+name: Daily Meesho Reel Pipeline
+
+on:
+  schedule:
+    - cron: "30 3 * * *"   # 9:00 AM IST
+  workflow_dispatch:
+
+jobs:
+  generate-and-post:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - run: sudo apt-get install -y ffmpeg
+
+      - run: pip install -r requirements.txt
+
+      - run: mkdir -p output assets
+
+      - name: Generate product script
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python 1_generate_script.py
+
+      - name: Generate audio
+        run: python 2_generate_audio.py
+
+      - name: Trigger SadTalker (Colab)
+        if: ${{ secrets.COLAB_TRIGGER_URL != '' }}
+        run: curl -sf -X POST "${{ secrets.COLAB_TRIGGER_URL }}" -H "Content-Type: application/json" -d '{"run":true}' || echo "skipped"
+
+      - name: Check talking_head.mp4 exists
+        run: test -f output/talking_head.mp4
+
+      - name: Post-process video
+        run: |
+          python 4_postprocess_video.py \
+            --video output/talking_head.mp4 \
+            --script output/script.txt \
+            --music assets/bg_music.mp3 \
+            --output output/final_reel.mp4
+
+      - name: Post to Instagram
+        env:
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+          INSTAGRAM_USER_ID: ${{ secrets.INSTAGRAM_USER_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python 5_post_to_instagram.py
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pipeline-${{ github.run_number }}
+          path: output/
+          retention-days: 7
