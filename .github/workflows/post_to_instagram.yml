@@ -12,20 +12,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: "pip"
-
-      - name: Install system dependencies
-        run: sudo apt-get install -y ffmpeg
-
-      - name: Install python dependencies
-        run: pip install -r requirements.txt
-
-      - name: Create output folder
-        run: mkdir -p output
-
       - name: Pull latest (get video uploaded by Colab)
         run: git pull origin main
 
@@ -33,19 +19,21 @@ jobs:
         run: |
           TODAY=$(date +%Y-%m-%d)
           if [ -f "output/video_raw_${TODAY}.mp4" ]; then
-            echo "Video found for ${TODAY}"
-            cp "output/video_raw_${TODAY}.mp4" output/talking_head.mp4
+            echo "✅ Video found for ${TODAY}"
+            cp "output/video_raw_${TODAY}.mp4" output/final_reel.mp4
           else
-            echo "No video found for ${TODAY}"
+            echo "❌ No video found for ${TODAY}"
             ls -la output/
             exit 1
           fi
 
-      - name: Post-process video
-        run: |
-          python 4_postprocess_video.py \
-            --video output/talking_head.mp4 \
-            --output output/final_reel.mp4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install python dependencies
+        run: pip install requests
 
       - name: Post to Instagram
         env:
