@@ -2,11 +2,10 @@ name: Daily Meesho Reel Pipeline
 
 on:
   schedule:
-    - cron: "30 3 * * *"   # 9:00 AM IST
+    - cron: "30 3 * * *"
   workflow_dispatch:
 
 jobs:
-  # JOB 1: Generate script + audio, upload to repo
   generate:
     runs-on: ubuntu-latest
     steps:
@@ -17,9 +16,11 @@ jobs:
           python-version: "3.11"
           cache: "pip"
 
-      - run: pip install -r requirements.txt
+      - name: Install dependencies
+        run: pip install -r requirements.txt
 
-      - run: mkdir -p output
+      - name: Create output folder
+        run: mkdir -p output
 
       - name: Generate product script
         env:
@@ -29,17 +30,16 @@ jobs:
       - name: Generate audio
         run: python 2_generate_audio.py
 
-      - name: Upload audio + script to repo (output branch)
+      - name: Commit audio to repo
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.email "pipeline@meesho"
           git config user.name "Meesho Pipeline"
           git add output/
-          git commit -m "Pipeline output: script + audio for $(date +%Y-%m-%d)" || echo "nothing to commit"
+          git diff --staged --quiet || git commit -m "Audio output for $(date +%Y-%m-%d)"
           git push origin main
 
-  # JOB 2: Wait for Colab to generate video, then post to Instagram
   post:
     runs-on: ubuntu-latest
     needs: generate
@@ -51,33 +51,33 @@ jobs:
           python-version: "3.11"
           cache: "pip"
 
-      - run: sudo apt-get install -y ffmpeg
-      - run: pip install -r requirements.txt
-      - run: mkdir -p output
+      - name: Install system dependencies
+        run: sudo apt-get install -y ffmpeg
 
-      - name: Wait for Colab video (up to 15 mins)
+      - name: Install python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Create output folder
+        run: mkdir -p output
+
+      - name: Wait for Colab video
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TODAY=$(date +%Y-%m-%d)
-          echo "⏳ Waiting for SadTalker video from Colab..."
           for i in $(seq 1 30); do
             sleep 30
             STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
               -H "Authorization: token $GITHUB_TOKEN" \
               "https://api.github.com/repos/${{ github.repository }}/contents/output/video_raw_${TODAY}.mp4")
             if [ "$STATUS" = "200" ]; then
-              echo "✅ Video found after $((i * 30))s!"
               git pull origin main
               cp "output/video_raw_${TODAY}.mp4" output/talking_head.mp4
+              echo "Video ready"
               break
             fi
-            echo "  Attempt $i/30 — video not ready yet..."
           done
-          if [ ! -f output/talking_head.mp4 ]; then
-            echo "❌ Colab did not upload video within 15 minutes"
-            exit 1
-          fi
+          test -f output/talking_head.mp4 || { echo "Video not uploaded by Colab"; exit 1; }
 
       - name: Post-process video
         run: |
