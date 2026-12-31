@@ -49,7 +49,9 @@ def main():
 
     script = data["script"]
     date = data["date"]
-    output_path = f"audio_{date}.mp3"
+
+    os.makedirs("output", exist_ok=True)
+    output_path = f"output/audio_{date}.mp3"
 
     print(f"Converting script to Malayalam audio...")
     print(f"Script: {script[:100]}...")
