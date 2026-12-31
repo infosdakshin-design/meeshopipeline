@@ -56,14 +56,9 @@ def main():
     print(f"Converting script to Malayalam audio...")
     print(f"Script: {script[:100]}...")
 
-    # Try Edge TTS first (better quality), fall back to gTTS
-    try:
-        generate_audio_edge_tts(script, output_path)
-        method = "edge_tts"
-    except Exception as e:
-        print(f"Edge TTS failed ({e}), falling back to gTTS...")
-        generate_audio_gtts(script, output_path)
-        method = "gtts"
+    # Use Edge TTS — ml-IN-SobhanaNeural is a proper Malayalam female voice
+    generate_audio_edge_tts(script, output_path)
+    method = "edge_tts"
 
     # Update pipeline data
     data["audio_file"] = output_path
