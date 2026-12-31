@@ -60,7 +60,7 @@ def generate_script(product: dict) -> str:
     client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"])
 
     message = client.messages.create(
-        model="claude-opus-4-5",
+        model="claude-haiku-5-5",
         max_tokens=300,
         messages=[
             {
