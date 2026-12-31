@@ -33,11 +33,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TODAY=$(date +%Y-%m-%d)
           git config user.email "pipeline@meesho"
           git config user.name "Meesho Pipeline"
           git add output/
-          git commit -m "Pipeline output: script + audio for $TODAY" || echo "nothing to commit"
+          git commit -m "Pipeline output: script + audio for $(date +%Y-%m-%d)" || echo "nothing to commit"
           git push origin main
 
   # JOB 2: Wait for Colab to generate video, then post to Instagram
