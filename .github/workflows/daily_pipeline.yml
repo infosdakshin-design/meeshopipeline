@@ -29,7 +29,9 @@ jobs:
         run: python 1_generate_script.py
 
       - name: Generate audio
-        run: python 2_generate_audio.py
+        run: |
+          python 2_generate_audio.py
+          ls -la output/
 
       - name: Commit audio to repo
         env:
@@ -39,6 +41,7 @@ jobs:
           git config user.name "Meesho Pipeline"
           git add output/
           git diff --staged --quiet || git commit -m "Audio output for $(date +%Y-%m-%d)"
+          git pull --rebase origin main
           git push origin main
 
   post:
